@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taskmate — To Do List Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f7fb;
+      --panel: #ffffff;
+      --text: #2a2a2f;
+      --muted: #676774;
+      --primary: #6c63ff;
+      --primary-2: #a29bff;
+      --ring: rgba(108,99,255,.35);
+      --shadow: 0 10px 25px rgba(27, 27, 35, 0.08);
+      --accent-pink: #ff8cc6;
+      --accent-mint: #8affc1;
+      --accent-yellow: #ffe083;
+      --badge-bg: #f0efff;
+      --border: #e9e9f3;
+    }
+    [data-theme="dark"] {
+      --bg: #111318;
+      --panel: #171a21;
+      --text: #e9eaf0;
+      --muted: #a6a9b8;
+      --primary: #8f88ff;
+      --primary-2: #b7b2ff;
+      --ring: rgba(183,178,255,.35);
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      --accent-pink: #ff7abf;
+      --accent-mint: #67f0af;
+      --accent-yellow: #ffd66b;
+      --badge-bg: #222530;
+      --border: #252a34;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Nunito", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, var(--accent-pink) 0%, transparent 35%),
+                  radial-gradient(1000px 700px at 110% 10%, var(--accent-mint) 0%, transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      transition: background .4s ease, color .2s ease;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+
+    .app-card {
+      background: linear-gradient(180deg, var(--panel), var(--panel)) padding-box,
+                  linear-gradient(135deg, var(--accent-pink), var(--primary-2)) border-box;
+      border: 2px solid transparent;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 24px;
+      border-bottom: 1px dashed var(--border);
+      background: repeating-linear-gradient( 45deg, transparent 0 10px, color-mix(in oklab, var(--badge-bg), transparent 70%) 10px 20px );
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: .3px;
+    }
+    .brand .logo {
+      width: 40px; height: 40px;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: conic-gradient(from 180deg, var(--accent-pink), var(--accent-mint), var(--accent-yellow), var(--primary));
+      box-shadow: 0 8px 20px color-mix(in oklab, var(--primary), transparent 70%);
+      position: relative;
+      overflow: hidden;
+    }
+    .brand .logo::after{
+      content: "✓"; font-weight: 900; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.25));
+    }
+
+    .theme-toggle {
+      border: 0; cursor: pointer; padding: 10px 14px; border-radius: 14px;
+      background: var(--panel);
+      outline: 2px solid transparent; outline-offset: 2px;
+      box-shadow: var(--shadow);
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--text);
+    }
+    .theme-toggle:hover { transform: translateY(-1px); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--ring); }
+
+    /* Input area */
+    .controls {
+      padding: 18px 24px 8px;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 150px 150px 1fr auto;
+    }
+    .controls .field { position: relative; }
+    .controls input[type="text"],
+    .controls input[type="date"],
+    .controls select {
+      width: 100%;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, transform .05s;
+    }
+    .controls input:focus,
+    .controls select:focus {
+      border-color: color-mix(in oklab, var(--primary), var(--border) 35%);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, var(--primary), color-mix(in oklab, var(--primary), black 10%));
+      color: #fff; border: none; padding: 12px 16px; border-radius: 14px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 16px color-mix(in oklab, var(--primary), transparent 70%);
+    }
+    .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Toolbar */
+    .toolbar { padding: 8px 24px 12px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .filters { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .segmented {
+      display:inline-flex; border:2px solid var(--border); border-radius:12px; overflow:hidden; background:var(--panel);
+    }
+    .segmented button { border:0; background:transparent; padding:8px 12px; cursor:pointer; font-weight:700; color:var(--muted); }
+    .segmented button.active { background:var(--badge-bg); color:var(--text); }
+
+    .search { position:relative; }
+    .search input { padding-left:36px; }
+    .search .icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); opacity:.7; }
+
+    .sort-select { border:2px solid var(--border); padding:8px 12px; border-radius:12px; background:var(--panel); color:var(--text); }
+
+    /* List */
+    .list {
+      padding: 8px 16px 0;
+    }
+    .empty {
+      text-align:center; padding: 40px 16px; color: var(--muted);
+    }
+
+    .item {
+      display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px;
+      padding: 12px 14px; margin: 8px 0;
+      background: linear-gradient(180deg, var(--panel), var(--panel)) padding-box,
+                  linear-gradient(135deg, var(--badge-bg), transparent) border-box;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+    }
+    .item:hover { transform: translateY(-1px); }
+
+    .item .left { display:flex; align-items:center; gap:12px; }
+    .item input[type="checkbox"] { width:20px; height:20px; accent-color: var(--primary); }
+    .item .title { font-weight:800; font-size:16px; }
+    .item.completed .title { text-decoration: line-through; opacity:.6; }
+
+    .badges { display:flex; flex-wrap:wrap; gap:8px; color:var(--muted); font-weight:700; }
+    .badge { background: var(--badge-bg); padding:6px 10px; border-radius:999px; font-size:12px; border:1px dashed var(--border); }
+    .badge.prio-high { background: color-mix(in oklab, var(--accent-pink), transparent 70%); }
+    .badge.prio-med { background: color-mix(in oklab, var(--accent-yellow), transparent 70%); }
+    .badge.prio-low { background: color-mix(in oklab, var(--accent-mint), transparent 70%); }
+
+    .actions { display:flex; gap:8px; }
+    .icon-btn { border:2px solid var(--border); background:var(--panel); border-radius:12px; padding:8px 10px; cursor:pointer; }
+    .icon-btn:hover { background: var(--badge-bg); }
+
+    /* Footer stats */
+    footer { padding: 14px 24px 22px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; justify-content:space-between; border-top:1px dashed var(--border); }
+    .progress { position:relative; flex:1; height:12px; background: var(--badge-bg); border-radius:999px; overflow:hidden; min-width:180px; }
+    .progress .bar { position:absolute; inset:0; width:0%; background: linear-gradient(90deg, var(--primary), var(--accent-pink)); }
+
+    .stats { display:flex; gap:14px; font-weight:800; color:var(--muted); }
+    .danger { background: transparent; color: var(--text); border:2px dashed var(--border); padding:8px 10px; border-radius:12px; cursor:pointer; }
+    .danger:hover { background: var(--badge-bg); }
+
+    /* Cute stickers */
+    .sticker {
+      position:absolute; pointer-events:none; font-size:20px; opacity:.8; transform: rotate(-8deg);
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float { 0%,100%{ transform: translateY(0) rotate(-8deg);} 50%{ transform: translateY(-6px) rotate(-8deg);} }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .controls { grid-template-columns: 1fr 1fr 1fr; }
+      .controls .field.cat, .controls .field.date, .controls .field.prio { order: 2; }
+      .controls .field.title { grid-column: 1 / -1; }
+      .controls .field.add { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-card" id="app">
+      <header>
+        <div class="brand" aria-label="Taskmate">
+          <div class="logo" aria-hidden="true"></div>
+          <span>Taskmate</span>
+          <span style="font-size:12px; color:var(--muted); font-weight:700;">— get things done, perfectly 📌</span>
+        </div>
+        <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle theme (Light/Dark)">🌓 <span id="themeLabel">Light</span></button>
+      </header>
+
+      <section class="controls" aria-label="Add a new task">
+        <div class="field title">
+          <input id="taskTitle" type="text" placeholder="Add a task… (press Enter to add)" autocomplete="off" aria-label="Task title" />
+        </div>
+        <div class="field date cat">
+          <input id="taskDate" type="date" aria-label="Due date" />
+        </div>
+        <div class="field prio">
+          <select id="taskPriority" aria-label="Priority">
+            <option value="low">Low 🌱</option>
+            <option value="medium" selected>Medium 🌼</option>
+            <option value="high">High 🔥</option>
+          </select>
+        </div>
+        <div class="field cat">
+          <input id="taskCategory" type="text" placeholder="Category (e.g., Study)" aria-label="Category" />
+        </div>
+        <div class="field add">
+          <button id="addBtn" class="btn-primary" aria-label="Add task">📝 Add</button>
+        </div>
+      </section>
+
+      <div class="toolbar" aria-label="Task filters and search">
+        <div class="filters">
+          <div class="segmented" role="tablist" aria-label="View filters">
+            <button class="active" data-view="all" role="tab" aria-selected="true">All</button>
+            <button data-view="active" role="tab">Active</button>
+            <button data-view="completed" role="tab">Completed</button>
+          </div>
+          <select id="sortSelect" class="sort-select" aria-label="Sort tasks">
+            <option value="created-desc">Newest first</option>
+            <option value="created-asc">Oldest first</option>
+            <option value="due-asc">Due date ↑</option>
+            <option value="due-desc">Due date ↓</option>
+            <option value="prio-desc">Priority High → Low</option>
+            <option value="prio-asc">Priority Low → High</option>
+          </select>
+        </div>
+        <div class="search">
+          <span class="icon">🔎</span>
+          <input id="searchInput" type="text" placeholder="Search (press / to focus)" aria-label="Search tasks" />
+        </div>
+      </div>
+
+      <section class="list" aria-live="polite">
+        <div id="listContainer"></div>
+        <div id="emptyState" class="empty" hidden>
+          <div style="font-size:28px;">🎀 Nothing here yet</div>
+          <div>Add your first task above. Tip: press <b>N</b> to jump to the task box.</div>
+        </div>
+      </section>
+
+      <footer>
+        <div class="progress" aria-label="Completion progress" title="Completion progress">
+          <div class="bar" id="progressBar"></div>
+        </div>
+        <div class="stats" id="stats">0 tasks</div>
+        <button id="clearDone" class="danger" aria-label="Clear completed tasks">🧹 Clear completed</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Cute floating stickers -->
+  <div class="sticker" style="left:10%; top:8%;">💖</div>
+  <div class="sticker" style="right:8%; top:12%; animation-delay:1s; transform:rotate(10deg)">🍓</div>
+  <div class="sticker" style="left:6%; bottom:10%; animation-delay:2s">🌈</div>
+  <div class="sticker" style="right:6%; bottom:12%; animation-delay:1.5s">⭐</div>
+
+  <script>
+    // ==== Storage helpers ====
+    const store = {
+      key: 'taskmate_tasks_v1',
+      themeKey: 'taskmate_theme',
+      get() {
+        try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch { return []; }
+      },
+      set(tasks) { localStorage.setItem(this.key, JSON.stringify(tasks)); },
+      getTheme() { return localStorage.getItem(this.themeKey) || 'light'; },
+      setTheme(t) { localStorage.setItem(this.themeKey, t); }
+    };
+
+    // ==== State ====
+    let tasks = store.get();
+    let view = 'all';
+    let query = '';
+    let sort = 'created-desc';
+
+    // ==== Elements ====
+    const els = {
+      title: document.getElementById('taskTitle'),
+      date: document.getElementById('taskDate'),
+      prio: document.getElementById('taskPriority'),
+      cat: document.getElementById('taskCategory'),
+      add: document.getElementById('addBtn'),
+      list: document.getElementById('listContainer'),
+      empty: document.getElementById('emptyState'),
+      progress: document.getElementById('progressBar'),
+      stats: document.getElementById('stats'),
+      clearDone: document.getElementById('clearDone'),
+      themeToggle: document.getElementById('themeToggle'),
+      themeLabel: document.getElementById('themeLabel'),
+      sort: document.getElementById('sortSelect'),
+      search: document.getElementById('searchInput'),
+      segmented: document.querySelector('.segmented')
+    };
+
+    // ==== Theme ====
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      els.themeLabel.textContent = t === 'dark' ? 'Dark' : 'Light';
+    }
+    (function initTheme(){
+      const saved = store.getTheme();
+      applyTheme(saved);
+    })();
+    els.themeToggle.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(next); store.setTheme(next);
+    });
+
+    // ==== Utilities ====
+    const prioRank = { high: 3, medium: 2, low: 1 };
+    function uid(){ return Math.random().toString(36).slice(2, 10); }
+    function niceDate(d){ if(!d) return 'No due date'; const dt = new Date(d+'T00:00:00'); return dt.toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
+
+    // ==== CRUD ====
+    function addTask(){
+      const title = els.title.value.trim();
+      if(!title) { pulse(els.title); return; }
+      const t = {
+        id: uid(),
+        title,
+        due: els.date.value || '',
+        priority: els.prio.value,
+        category: els.cat.value.trim(),
+        completed: false,
+        createdAt: Date.now()
+      };
+      tasks.unshift(t);
+      store.set(tasks);
+      clearInputs();
+      render();
+      confetti();
+    }
+
+    function toggleComplete(id){
+      tasks = tasks.map(t => t.id===id? { ...t, completed: !t.completed } : t);
+      store.set(tasks); render();
+    }
+
+    function removeTask(id){
+      tasks = tasks.filter(t => t.id !== id);
+      store.set(tasks); render();
+    }
+
+    function editTask(id){
+      const t = tasks.find(x => x.id === id); if(!t) return;
+      const newTitle = prompt('Edit task title:', t.title);
+      if(newTitle === null) return; // cancelled
+      const newDue = prompt('Edit due date (YYYY-MM-DD) or leave blank:', t.due);
+      const newCat = prompt('Edit category or leave blank:', t.category);
+      const newPrio = prompt('Edit priority (low, medium, high):', t.priority);
+      Object.assign(t, {
+        title: newTitle.trim() || t.title,
+        due: (newDue || '').trim(),
+        category: (newCat || '').trim(),
+        priority: ['low','medium','high'].includes((newPrio||'').trim()) ? newPrio.trim() : t.priority
+      });
+      store.set(tasks); render();
+    }
+
+    function clearCompleted(){
+      tasks = tasks.filter(t => !t.completed);
+      store.set(tasks); render();
+    }
+
+    function clearInputs(){
+      els.title.value = '';
+      // keep date/priority/category as a convenience
+    }
+
+    // ==== Filtering / Sorting ====
+    function applyFilters(list){
+      return list
+        .filter(t => view === 'all' || (view === 'active' ? !t.completed : t.completed))
+        .filter(t => {
+          if(!query) return true;
+          const q = query.toLowerCase();
+          return (
+            t.title.toLowerCase().includes(q) ||
+            (t.category||'').toLowerCase().includes(q) ||
+            (t.due||'').toLowerCase().includes(q)
+          );
+        })
+        .sort((a,b)=>{
+          switch (sort){
+            case 'created-asc': return a.createdAt - b.createdAt;
+            case 'created-desc': return b.createdAt - a.createdAt;
+            case 'due-asc': return (a.due||'9999-99-99').localeCompare(b.due||'9999-99-99');
+            case 'due-desc': return (b.due||'0000-00-00').localeCompare(a.due||'0000-00-00');
+            case 'prio-desc': return prioRank[b.priority]-prioRank[a.priority];
+            case 'prio-asc': return prioRank[a.priority]-prioRank[b.priority];
+            default: return 0;
+          }
+        });
+    }
+
+    // ==== Render ====
+    function render(){
+      const filtered = applyFilters(tasks);
+      els.list.innerHTML = '';
+      if(filtered.length === 0){ els.empty.hidden = false; }
+      else { els.empty.hidden = true; }
+
+      for(const t of filtered){
+        const row = document.createElement('div');
+        row.className = 'item' + (t.completed ? ' completed' : '');
+        row.setAttribute('role','group');
+        row.innerHTML = `
+          <div class="left">
+            <input type="checkbox" ${t.completed? 'checked':''} aria-label="Toggle complete" />
+            <div>
+              <div class="title">${escapeHtml(t.title)}</div>
+              <div class="badges">
+                <span class="badge ${t.priority==='high'? 'prio-high': t.priority==='medium'?'prio-med':'prio-low'}">${t.priority} prio</span>
+                ${t.category? `<span class="badge">#${escapeHtml(t.category)}</span>`:''}
+                <span class="badge" title="Due date">📅 ${niceDate(t.due)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="icon-btn" title="Edit">✏️</button>
+            <button class="icon-btn" title="Delete">🗑️</button>
+          </div>
+        `;
+        // wire
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', () => toggleComplete(t.id));
+        row.querySelector('[title="Edit"]').addEventListener('click', () => editTask(t.id));
+        row.querySelector('[title="Delete"]').addEventListener('click', () => removeTask(t.id));
+
+        els.list.appendChild(row);
+      }
+
+      updateStats();
+    }
+
+    function updateStats(){
+      const total = tasks.length; const done = tasks.filter(t=>t.completed).length;
+      els.stats.textContent = `${done}/${total} done · ${total-done} left`;
+      const pct = total? Math.round((done/total)*100) : 0;
+      els.progress.style.width = pct + '%';
+      els.progress.setAttribute('aria-valuenow', pct);
+      els.progress.parentElement.title = `Completion: ${pct}%`;
+    }
+
+    function pulse(el){
+      el.style.boxShadow = '0 0 0 6px var(--ring)';
+      setTimeout(()=> el.style.boxShadow = '', 300);
+    }
+
+    function confetti(){
+      // Tiny emoji burst
+      const emojis = ['✨','💫','🌟','💖','🎉'];
+      const span = document.createElement('span');
+      span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      span.style.position = 'fixed';
+      span.style.left = (window.innerWidth/2 + (Math.random()*80 - 40)) + 'px';
+      span.style.top = '90px';
+      span.style.fontSize = '24px';
+      span.style.transition = 'transform 800ms ease, opacity 900ms ease';
+      document.body.appendChild(span);
+      requestAnimationFrame(()=>{
+        span.style.transform = 'translateY(-60px) rotate(10deg)';
+        span.style.opacity = '0';
+      });
+      setTimeout(()=> span.remove(), 1000);
+    }
+
+    function escapeHtml(s){
+      return s.replace(/[&<>"]+/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    // ==== Events ====
+    els.add.addEventListener('click', addTask);
+    els.title.addEventListener('keydown', e => { if(e.key==='Enter') addTask(); });
+    els.clearDone.addEventListener('click', clearCompleted);
+
+    els.sort.addEventListener('change', e => { sort = e.target.value; render(); });
+    els.search.addEventListener('input', e => { query = e.target.value.trim(); render(); });
+
+    els.segmented.addEventListener('click', (e)=>{
+      if(e.target.tagName !== 'BUTTON') return;
+      [...els.segmented.children].forEach(b=>b.classList.remove('active'));
+      e.target.classList.add('active');
+      view = e.target.dataset.view; render();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === '/' && document.activeElement !== els.search){ e.preventDefault(); els.search.focus(); }
+      if(e.key.toLowerCase() === 'n'){ els.title.focus(); }
+    });
+
+    // Boot
+    render();
+  </script>
+</body>
+</html>
